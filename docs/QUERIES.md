@@ -65,6 +65,8 @@ Validation errors come back as GraphQL errors with the field in `extensions`:
 
 A field set to `null` is cleared, and a field left out stays as it is.
 
+Only the changeset runs, not the other code around your own writes. To react to a write, see [Events](EVENTS.md).
+
 ## Types
 
 | Ecto | GraphQL |

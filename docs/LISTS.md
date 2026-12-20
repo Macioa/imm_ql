@@ -7,6 +7,11 @@
 | Both | A whitelist with exceptions |
 | Neither | All schemas are allowed |
 
+```elixir
+whitelist [:posts, :users]
+blacklist posts: [:internal_notes]
+```
+
 ## Format
 
 ```elixir

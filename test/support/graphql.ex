@@ -84,3 +84,57 @@ defmodule Demo.Scoped do
   use ImmQL, otp_app: :imm_ql, repo: Demo.Repo, auth: Demo.Auth, operations: :all
   whitelist [Demo.Accounts.User, :posts, :comments, :tags]
 end
+
+# Sends what it is told to the test process. Titles make it fail.
+defmodule Demo.Events do
+  def handle(action, record, actor) do
+    send(self(), {:written, action, record, actor})
+
+    case record do
+      %{title: "raise"} -> raise "no listener"
+      %{title: "exit"} -> exit(:no_listener)
+      _ -> :ok
+    end
+  end
+end
+
+defmodule Demo.Told do
+  use ImmQL,
+    otp_app: :imm_ql,
+    repo: Demo.Repo,
+    auth: Demo.Auth,
+    operations: :all,
+    after_write: &Demo.Events.handle/3
+
+  whitelist [:posts]
+end
+
+defmodule Demo.Refused do
+  defexception message: "pick an account first", plug_status: :bad_request
+end
+
+# Raises the way an app's own code can: from the auth module, and from the database
+defmodule Demo.RaisingAuth do
+  @behaviour ImmQL.Auth
+  import Ecto.Query
+
+  def authenticate(actor), do: {:ok, actor}
+
+  def authorize(_, :list, Demo.Blog.Comment, _), do: raise(Demo.Refused)
+  def authorize(_, _, Demo.Blog.Tag, _), do: raise(Demo.Refused)
+  def authorize(_, _, _, _), do: :ok
+
+  def scope(_, Demo.Accounts.User, query), do: where(query, fragment("no_such_column = 1"))
+  def scope(_, _, query), do: query
+end
+
+defmodule Demo.Raising do
+  use ImmQL,
+    otp_app: :imm_ql,
+    repo: Demo.Repo,
+    auth: Demo.RaisingAuth,
+    operations: :all,
+    changesets: [users: :open_changeset]
+
+  whitelist [Demo.Accounts.User, :posts, :comments, :tags]
+end
