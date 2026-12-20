@@ -1,0 +1,9 @@
+/_build/
+/deps/
+/doc/
+/cover/
+*.ez
+*.db
+*.db-shm
+*.db-wal
+erl_crash.dump

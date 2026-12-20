@@ -1,0 +1,74 @@
+defmodule ImmQL.Config do
+  @moduledoc """
+  The options of `use ImmQL`.
+
+    * `:otp_app` - required. The app, or list of apps, whose Ecto schemas can be exposed
+    * `:repo` - required. The Ecto repo
+    * `:repos` - tables kept in another repo: `[notes: MyApp.DocsRepo]`
+    * `:auth` - required. A module with the `ImmQL.Auth` callbacks, or `false` for no auth
+    * `:operations` - `[:get, :list]` by default. `:all`, or any of `:get`, `:list`, `:create`,
+      `:update` and `:delete`. Tables can differ: `[:get, :list, posts: :all]`
+    * `:changesets` - the changeset function for writes, `:changeset` by default:
+      `[users: :registration_changeset]`
+    * `:types` - the GraphQL type of a custom Ecto type: `%{MyApp.Encrypted => :string}`
+    * `:limit` - rows a list returns when the client gives no limit. 50 by default
+    * `:max_limit` - the most rows a client can ask for. 500 by default
+    * `:max_complexity` - refuses queries that ask for more fields than this. Off by default
+    * `:adapter` - the Absinthe adapter that names things. camelCase by default
+  """
+
+  alias ImmQL.Lists
+
+  @operations [:get, :list, :create, :update, :delete]
+
+  defstruct otp_app: nil,
+            repo: nil,
+            repos: [],
+            auth: nil,
+            operations: [:get, :list],
+            changesets: [],
+            types: %{},
+            limit: 50,
+            max_limit: 500,
+            max_complexity: nil,
+            adapter: Absinthe.Adapter.LanguageConventions,
+            whitelist: nil,
+            blacklist: []
+
+  @doc false
+  def new!(opts, whitelist, blacklist) do
+    for key <- [:otp_app, :repo, :auth], is_nil(opts[key]) do
+      raise ArgumentError, "use ImmQL needs the #{inspect(key)} option"
+    end
+
+    if whitelist == [] and blacklist == [] do
+      raise ArgumentError, "ImmQL needs a whitelist, a blacklist or both"
+    end
+
+    config = struct!(__MODULE__, opts)
+
+    %{
+      config
+      | operations: operations(config.operations),
+        whitelist: if(whitelist != [], do: Lists.parse!(whitelist)),
+        blacklist: Lists.parse!(blacklist)
+    }
+  end
+
+  # {the default operations, those of single tables}
+  defp operations(:all), do: {@operations, []}
+
+  defp operations(operations) when is_list(operations) do
+    {tables, default} = Enum.split_with(operations, &is_tuple/1)
+    {check!(default), for({table, allowed} <- tables, do: {table, check!(allowed)})}
+  end
+
+  defp check!(:all), do: @operations
+
+  defp check!(operations) do
+    case List.wrap(operations) -- @operations do
+      [] -> List.wrap(operations)
+      unknown -> raise ArgumentError, "unknown ImmQL operations: #{inspect(unknown)}"
+    end
+  end
+end
