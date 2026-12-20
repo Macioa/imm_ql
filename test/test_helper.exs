@@ -1,3 +1,5 @@
+:ok = :application.load({:application, :neither, [modules: [Neither.Label, Neither.Secret]]})
+
 options = fn repo ->
   name = "imm_ql_test_" <> (repo |> inspect() |> String.downcase() |> String.replace(".", "_"))
 

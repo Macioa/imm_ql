@@ -35,6 +35,14 @@ whitelist [:posts, :users]
 blacklist posts: [:internal_notes]
 ```
 
+**When neither is provided, all schemas are allowed.**
+
+```elixir
+defmodule MyApp.GraphQL do
+  use ImmQL, otp_app: :my_app, repo: MyApp.Repo, auth: MyApp.GraphQLAuth
+end
+```
+
 A table name on its own means all of its fields. Fields marked `redact: true` in Ecto stay hidden unless the whitelist names them.
 
 See what is exposed, in the same simple format:

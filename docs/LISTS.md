@@ -5,7 +5,7 @@
 | Only a whitelist | All other entities are blacklisted |
 | Only a blacklist | All other entities are whitelisted |
 | Both | A whitelist with exceptions |
-| Neither | Doesn't compile |
+| Neither | All schemas are allowed |
 
 ## Format
 
@@ -35,7 +35,7 @@ Two kinds of field only appear when the whitelist names them, even when everythi
 - fields marked `redact: true`
 - virtual fields
 
-Ecto can't know that a column such as `token_hash` is a secret if it isn't marked `redact: true`. With only a blacklist, check `MyApp.GraphQL.list()` for those, and after every new table.
+Ecto can't know that a column such as `token_hash` is a secret if it isn't marked `redact: true`. With only a blacklist, or no list, check `MyApp.GraphQL.list()` for those, and after every new table.
 
 Embeds and maps are one field. Redacted fields inside an embed are left out, and the lists can't name the other fields inside it.
 

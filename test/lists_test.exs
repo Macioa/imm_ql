@@ -26,7 +26,17 @@ defmodule ImmQL.ListsTest do
 
   test "only a blacklist: everything else is whitelisted, except secrets nobody named" do
     list = Demo.Black.list()
-    assert Keyword.keys(list) == [:calendar_dates, :comments, :notes, :posts, :posts_tags, :users]
+
+    assert Keyword.keys(list) == [
+             :calendar_dates,
+             :comments,
+             :labels,
+             :notes,
+             :posts,
+             :posts_tags,
+             :secrets,
+             :users
+           ]
 
     assert list[:users] ==
              [:id, :email, :account_id, :role, :address_1, :address] ++
@@ -51,6 +61,16 @@ defmodule ImmQL.ListsTest do
     refute :comments in list[:posts]
   end
 
+  test "neither: all schemas are allowed, except secrets nobody named" do
+    # The app has two schemas on one table, which only a list can settle
+    fails(~r/several schemas/, "")
+
+    list = Demo.Neither.list()
+    assert Keyword.keys(list) == [:labels, :secrets]
+    assert list[:labels] == [:id, :name, :secrets]
+    assert list[:secrets] == [:id, :hint, :label_id, :label]
+  end
+
   test "a typo raises instead of exposing something" do
     fails(~r/no Ecto schema for :user$/, "blacklist [:user]")
     fails(~r/has no fields \[:pasword\]/, "whitelist [:tags]\nblacklist users: [:pasword]")
@@ -58,7 +78,7 @@ defmodule ImmQL.ListsTest do
   end
 
   test "missing options and malformed lists raise" do
-    fails(~r/needs a whitelist/, "")
+    fails(~r/nothing to query/, "whitelist []")
     fails(~r/needs the :auth option/, [auth: nil], "whitelist [:tags]")
     fails(~r/unknown ImmQL operations/, [operations: [:read]], "whitelist [:tags]")
     fails(~r/lists hold table names/, "whitelist tags: []")

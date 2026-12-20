@@ -41,10 +41,6 @@ defmodule ImmQL.Config do
       raise ArgumentError, "use ImmQL needs the #{inspect(key)} option"
     end
 
-    if whitelist == [] and blacklist == [] do
-      raise ArgumentError, "ImmQL needs a whitelist, a blacklist or both"
-    end
-
     config = struct!(__MODULE__, opts)
 
     %{

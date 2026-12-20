@@ -26,7 +26,7 @@ SQLite, Postgres and Bandit are only used by the tests.
 | `ImmQL.Auth` | The auth behaviour |
 | `ImmQL.Plug` | Serves it from a Plug server |
 
-The Absinthe schema is built when the app runs, not when it compiles. With only a blacklist, ImmQL needs all of the app's schemas, and those aren't all there while the app is compiling.
+The Absinthe schema is built when the app runs, not when it compiles. With only a blacklist, or no list, ImmQL needs all of the app's schemas, and those aren't all there while the app is compiling.
 
 ## Tests
 

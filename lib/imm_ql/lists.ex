@@ -5,6 +5,7 @@ defmodule ImmQL.Lists do
     * Only a whitelist: everything else is blacklisted
     * Only a blacklist: everything else is whitelisted
     * Both: a whitelist with exceptions
+    * Neither: all schemas are allowed
 
   Fields marked `redact: true` and virtual fields only appear when the whitelist names them.
   """
