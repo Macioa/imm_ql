@@ -40,10 +40,15 @@ defmodule ImmQL do
 
   defmacro __before_compile__(_env) do
     quote do
-      @immql_config ImmQL.Config.new!(@immql_opts, @immql_whitelist, @immql_blacklist)
+      @immql_config @immql_opts
+                    |> ImmQL.Config.new!(@immql_whitelist, @immql_blacklist)
+                    |> ImmQL.Apis.detect!(__MODULE__)
 
       @doc false
       def __immql__, do: @immql_config
+
+      @doc false
+      def __mix_recompile__?, do: ImmQL.Apis.changed?(@immql_config, __MODULE__)
 
       @doc "Runs a GraphQL request and returns a plain map, ready to encode as JSON."
       def run(params, request \\ nil), do: ImmQL.run(__MODULE__, params, request)
@@ -80,7 +85,7 @@ defmodule ImmQL do
         adapter: config.adapter
       ]
 
-      case Absinthe.run(query, built.schema, options ++ complexity(config.max_complexity)) do
+      case execute(query, built, options ++ complexity(config.max_complexity)) do
         {:ok, result} -> result
         {:error, message} -> error(message, "BAD_REQUEST")
       end
@@ -127,12 +132,23 @@ defmodule ImmQL do
       _ ->
         config = module.__immql__()
         tables = Catalog.tables(config)
-        schema = Schema.create(Module.concat(module, ImmQLSchema), tables, config)
+        schema = schema(module, tables, config)
         built = %{config: config, tables: tables, schema: schema}
         :persistent_term.put({ImmQL, module}, {version, built})
         built
     end
   end
+
+  # An API without schemas yet is no mistake, so the server still starts
+  defp schema(_module, _tables, %{schemas: []}), do: nil
+
+  defp schema(module, tables, config),
+    do: Schema.create(Module.concat(module, ImmQLSchema), tables, config)
+
+  defp execute(_query, %{schema: nil}, _options),
+    do: {:error, "there is nothing to query yet: the APIs use no schemas"}
+
+  defp execute(query, %{schema: schema}, options), do: Absinthe.run(query, schema, options)
 
   defp authenticate(false, _request), do: {:ok, nil}
 

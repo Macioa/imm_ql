@@ -19,6 +19,7 @@ end
 | | | |
 |---|---|---|
 | **Whitelist and blacklist** | Choose tables and fields by name. Tokens and redacted fields stay hidden unless you name them | [Lists](docs/LISTS.md) |
+| **Schemas by API** | Name your APIs, and the schemas they use are found for you | [APIs](docs/APIS.md) |
 | **Queries and writes** | Get, list, create, update and delete, with filters, sorting, paging and associations | [Queries](docs/QUERIES.md) |
 | **Any auth** | Wrap the auth system you already have. Limit actions, and the rows each user can reach | [Auth](docs/AUTH.md) |
 | **Any server** | Phoenix, Bandit or your own. Inside your app, or detached as its own server | [Servers](docs/SERVERS.md) |
