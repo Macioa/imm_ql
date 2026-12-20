@@ -43,7 +43,7 @@ defmodule MyApp.GraphQL do
 end
 ```
 
-A table name on its own means all of its fields. Fields marked `redact: true` in Ecto stay hidden unless the whitelist names them.
+A table name on its own means all of its fields. Tokens, and fields marked `redact: true` in Ecto, are never included unless the whitelist names the field.
 
 See what is exposed, in the same simple format:
 

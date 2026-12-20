@@ -71,7 +71,7 @@ defmodule ImmQL.Resolver do
 
   defp save(action, record, input, %{repo: repo} = table, immql) do
     params = Map.new(input, fn {field, value} -> {Atom.to_string(field), value} end)
-    changeset = apply(table.schema, table.changeset, [record, params])
+    changeset = changeset(table, record, params, immql.actor)
 
     write(
       fn ->
@@ -88,6 +88,12 @@ defmodule ImmQL.Resolver do
       immql
     )
   end
+
+  defp changeset(%{schema: schema, changeset: {name, 2}}, record, params, _actor),
+    do: apply(schema, name, [record, params])
+
+  defp changeset(%{schema: schema, changeset: {name, 3}}, record, params, actor),
+    do: apply(schema, name, [record, params, actor])
 
   # Without this an actor could write a row into a scope that isn't theirs
   defp in_scope(saved, %{schema: schema, repo: repo} = table, immql) do

@@ -14,7 +14,7 @@ use ImmQL,
 | `:auth` | required | Your `ImmQL.Auth` module, or `false` |
 | `:repos` | `[]` | Tables in another repo: `[notes: MyApp.DocsRepo]` |
 | `:operations` | `[:get, :list]` | `:all`, or a list. Per table: `[:get, :list, posts: :all]` |
-| `:changesets` | `:changeset` | Per table: `[users: :registration_changeset]` |
+| `:changesets` | `:changeset` | Per table: `[users: :registration_changeset]`. Two arguments, or three with the actor last |
 | `:types` | `%{}` | GraphQL types of custom Ecto types |
 | `:limit` | `50` | Rows in a list when the client sets no limit |
 | `:max_limit` | `500` | The most rows a client can ask for |

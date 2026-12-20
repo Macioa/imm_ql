@@ -7,7 +7,8 @@ defmodule ImmQL.Lists do
     * Both: a whitelist with exceptions
     * Neither: all schemas are allowed
 
-  Fields marked `redact: true` and virtual fields only appear when the whitelist names them.
+  Secrets only appear when the whitelist names the field: those marked `redact: true`, virtual
+  fields, and tokens, which go by their name (see `secrets/1`).
   """
 
   @doc """
@@ -32,6 +33,19 @@ defmodule ImmQL.Lists do
           "ImmQL lists hold table names and fields, like [:posts, users: [:id]]. " <>
             "Got: #{inspect(entry)}"
   end
+
+  @doc """
+  The stored fields of a schema that are secret: marked `redact: true`, or a token by name.
+
+  Phoenix's own login tokens aren't marked, so the name has to tell: `token`, `access_token`,
+  `token_hash`, `reset_token_digest`. Not `token_count` or `token_id`.
+  """
+  def secrets(schema) do
+    redacted = schema.__schema__(:redact_fields)
+    Enum.filter(schema.__schema__(:fields), &(&1 in redacted or token?(&1)))
+  end
+
+  defp token?(field), do: Atom.to_string(field) =~ ~r/(^|_)token(_hash|_digest)?$/
 
   @doc "Whether a table is exposed at all. `names` are the names it goes by."
   def table?(whitelist, blacklist, names) do

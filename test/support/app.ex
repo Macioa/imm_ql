@@ -31,6 +31,7 @@ defmodule Demo.Address do
   embedded_schema do
     field :city, :string
     field :door_code, :string, redact: true
+    field :access_token, :string
   end
 
   def changeset(address, attrs),
@@ -52,7 +53,7 @@ defmodule Demo.Accounts.User do
     field :account_id, :integer
     field :role, Ecto.Enum, values: [:member, :admin], default: :member
     field :address_1, :string
-    field :secret_token, :binary
+    field :signature, :binary
     embeds_one :address, Demo.Address, on_replace: :update
     has_many :posts, Demo.Blog.Post, foreign_key: :author_id
     has_many :comments, through: [:posts, :comments]
@@ -61,14 +62,14 @@ defmodule Demo.Accounts.User do
 
   def changeset(user, attrs) do
     user
-    |> cast(attrs, [:email, :hashed_password, :account_id, :role, :address_1, :secret_token])
+    |> cast(attrs, [:email, :hashed_password, :account_id, :role, :address_1, :signature])
     |> cast_embed(:address)
     |> validate_required([:email, :hashed_password])
   end
 
   def open_changeset(user, attrs) do
     user
-    |> cast(attrs, [:email, :account_id, :role, :address_1, :secret_token])
+    |> cast(attrs, [:email, :account_id, :role, :address_1, :signature])
     |> cast_embed(:address)
     |> validate_length(:email, min: 3)
   end
@@ -161,6 +162,28 @@ defmodule Demo.Date do
   end
 end
 
+# Shaped like what Phoenix generates: tokens nobody marked, and a changeset that takes the scope
+defmodule Demo.Ticket do
+  use Ecto.Schema
+  import Ecto.Changeset
+
+  schema "tickets" do
+    field :title, :string
+    field :account_id, :integer
+    field :token, :string
+    field :reset_token_hash, :string
+    field :token_count, :integer
+    timestamps(type: :utc_datetime)
+  end
+
+  def changeset(ticket, attrs, account) do
+    ticket
+    |> cast(attrs, [:title, :token])
+    |> validate_required([:title])
+    |> put_change(:account_id, account)
+  end
+end
+
 # A second schema on the users table, as generated auth apps have
 defmodule Demo.Legacy.User do
   use Ecto.Schema
@@ -181,7 +204,7 @@ defmodule Demo.Migration do
       add(:account_id, :integer)
       add(:role, :string)
       add(:address_1, :string)
-      add(:secret_token, :binary)
+      add(:signature, :binary)
       add(:address, :map)
       timestamps(type: :utc_datetime)
     end
@@ -217,6 +240,15 @@ defmodule Demo.Migration do
     create table(:calendar_dates, primary_key: false) do
       add(:day, :date)
       add(:holiday, :boolean)
+    end
+
+    create table(:tickets) do
+      add(:title, :string)
+      add(:account_id, :integer)
+      add(:token, :string)
+      add(:reset_token_hash, :string)
+      add(:token_count, :integer)
+      timestamps(type: :utc_datetime)
     end
 
     create table(:notes) do

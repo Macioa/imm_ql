@@ -46,7 +46,18 @@ Writes are off until you allow them:
 use ImmQL, operations: [:get, :list, posts: :all], ...
 ```
 
-Input goes through the `changeset/2` of your schema, which decides what is accepted. Use another one with `changesets: [users: :registration_changeset]`. Validation errors come back as GraphQL errors with the field in `extensions`:
+Input goes through the `changeset/2` of your schema, which decides what is accepted. Use another one with `changesets: [users: :registration_changeset]`.
+
+A changeset with three arguments, as Phoenix generates with scopes, gets what your `authenticate/1` returned as the third. For those, return the scope:
+
+```elixir
+def authenticate(%{assigns: %{current_scope: %{user: _} = scope}}), do: {:ok, scope}
+def authenticate(_conn), do: {:error, :unauthenticated}
+```
+
+Such a changeset sets the owner of the row, and doesn't check who owned it before. Limit the rows with [scope/3](AUTH.md#scope3), or anyone logged in can take over a row by updating it. With `auth: false` there is nothing to pass, so these tables get no create or update. When a schema has both, the one with two arguments is used.
+
+Validation errors come back as GraphQL errors with the field in `extensions`:
 
 ```json
 {"message": "title can't be blank", "extensions": {"field": "title"}}

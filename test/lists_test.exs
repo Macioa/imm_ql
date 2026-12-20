@@ -35,6 +35,7 @@ defmodule ImmQL.ListsTest do
              :posts,
              :posts_tags,
              :secrets,
+             :tickets,
              :users
            ]
 
@@ -56,7 +57,7 @@ defmodule ImmQL.ListsTest do
     assert :hashed_password in list[:users]
     assert :nickname in list[:users]
     refute :password in list[:users]
-    refute :secret_token in list[:users]
+    refute :signature in list[:users]
     refute :internal_notes in list[:posts]
     refute :comments in list[:posts]
   end
@@ -69,6 +70,13 @@ defmodule ImmQL.ListsTest do
     assert Keyword.keys(list) == [:labels, :secrets]
     assert list[:labels] == [:id, :name, :secrets]
     assert list[:secrets] == [:id, :hint, :label_id, :label]
+  end
+
+  test "tokens are hidden until the whitelist names the field" do
+    shown = [:id, :title, :account_id, :token_count, :inserted_at, :updated_at]
+    assert Demo.Black.list()[:tickets] == shown
+    assert Demo.Tickets.list() == [tickets: shown]
+    assert Demo.TicketTokens.list() == [tickets: [:id, :token]]
   end
 
   test "a typo raises instead of exposing something" do

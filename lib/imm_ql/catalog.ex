@@ -58,7 +58,7 @@ defmodule ImmQL.Catalog do
       fields: fields,
       assocs: assocs(schema, config),
       key: if(key -- Enum.map(fields, & &1.name) == [], do: key, else: []),
-      changeset: by_name(config.changesets, schema, :changeset),
+      changeset: changeset(schema, by_name(config.changesets, schema, :changeset), config.auth),
       operations: by_name(operations, schema, default)
     })
   end
@@ -67,22 +67,30 @@ defmodule ImmQL.Catalog do
     Enum.find_value(options, default, fn {name, value} -> name in names(schema) && value end)
   end
 
-  # One row is found by its key, so the key has to be exposed. Writes go through a changeset.
-  defp usable_operations(%{schema: schema, changeset: changeset, key: key} = table) do
-    without_key = if key == [], do: [:get, :update, :delete], else: []
+  # Phoenix generates changeset/3, which takes the current scope. That is the actor here, so it
+  # needs auth.
+  defp changeset(schema, name, auth) do
+    cond do
+      function_exported?(schema, name, 2) -> {name, 2}
+      auth && function_exported?(schema, name, 3) -> {name, 3}
+      true -> nil
+    end
+  end
 
-    without_changeset =
-      if function_exported?(schema, changeset, 2), do: [], else: [:create, :update]
+  # One row is found by its key, so the key has to be exposed. Writes go through a changeset.
+  defp usable_operations(%{changeset: changeset, key: key} = table) do
+    without_key = if key == [], do: [:get, :update, :delete], else: []
+    without_changeset = if changeset, do: [], else: [:create, :update]
 
     %{table | operations: table.operations -- (without_key ++ without_changeset)}
   end
 
   defp fields(schema, config) do
-    redacted = schema.__schema__(:redact_fields)
+    secrets = Lists.secrets(schema)
 
     stored =
       for field <- schema.__schema__(:fields),
-          exposed?(config, schema, field, field in redacted),
+          exposed?(config, schema, field, field in secrets),
           do: field(schema, field, schema.__schema__(:type, field), false, config)
 
     virtual =

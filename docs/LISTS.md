@@ -30,14 +30,22 @@ It appears when the table it leads to is exposed too, and both tables are in the
 
 ## Secrets
 
-Two kinds of field only appear when the whitelist names them, even when everything else is exposed:
+Three kinds of field never appear unless the whitelist names the field itself. Whitelisting the table is not enough:
 
+- tokens: names that end in `token`, `token_hash` or `token_digest`
 - fields marked `redact: true`
 - virtual fields
 
-Ecto can't know that a column such as `token_hash` is a secret if it isn't marked `redact: true`. With only a blacklist, or no list, check `MyApp.GraphQL.list()` for those, and after every new table.
+Tokens go by name because Phoenix doesn't mark its own. The `token` of `users_tokens`, from `mix phx.gen.auth`, is a live login. The other fields of that table do appear, so blacklist `:users_tokens` if clients have no use for it.
 
-Embeds and maps are one field. Redacted fields inside an embed are left out, and the lists can't name the other fields inside it.
+```elixir
+whitelist [:users_tokens]                   # everything but the token
+whitelist users_tokens: [:id, :token]       # the token too
+```
+
+A secret under another name, such as `api_key`, has to be marked `redact: true` or blacklisted. With only a blacklist, or no list, check `MyApp.GraphQL.list()` for those, and after every new table.
+
+Embeds and maps are one field. Tokens and redacted fields inside an embed are left out, and the lists can't name the other fields inside it.
 
 ## What hidden means
 

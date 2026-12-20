@@ -4,7 +4,7 @@ defmodule ImmQL.QueryTest do
   test "hidden fields can't be read, filtered, sorted or written" do
     for query <- [
           "{ listUsers { hashedPassword } }",
-          "{ listUsers { secretToken } }",
+          "{ listUsers { signature } }",
           "{ listUsers(filter: {hashedPassword: {like: \"H%\"}}) { id } }",
           "{ listUsers(sort: [{hashedPassword: ASC}]) { id } }",
           "{ listPosts { internalNotes } }",
@@ -30,12 +30,16 @@ defmodule ImmQL.QueryTest do
     # the parts ImmQL builds the schema from stay out of sight too
     refute text =~ ~r/queries|mutations/i
 
-    for hidden <- ~w(hashedPassword hashed_password secretToken internalNotes "Tag" password),
+    for hidden <- ~w(hashedPassword hashed_password signature internalNotes "Tag" password),
         do: refute(text =~ hidden, hidden)
   end
 
   test "every Ecto type goes out" do
-    author = user(address_1: "Main 1", address: %Demo.Address{city: "Oslo", door_code: "99"})
+    author =
+      user(
+        address_1: "Main 1",
+        address: %Demo.Address{city: "Oslo", door_code: "99", access_token: "T"}
+      )
 
     post =
       post(author,
@@ -56,7 +60,7 @@ defmodule ImmQL.QueryTest do
                  "role" => "MEMBER",
                  "address1" => "Main 1",
                  "insertedAt" => inserted_at,
-                 # door_code is redacted inside the embed
+                 # door_code is redacted inside the embed, and access_token is a token
                  "address" => %{"city" => "Oslo"} = address
                }
              }

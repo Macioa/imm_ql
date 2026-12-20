@@ -33,14 +33,14 @@ end
 
 defmodule Demo.Black do
   use ImmQL, otp_app: :imm_ql, repo: Demo.Repo, repos: [notes: Demo.DocsRepo], auth: false
-  blacklist [Demo.Legacy.User, :tags, users: [:secret_token], posts: [:internal_notes]]
+  blacklist [Demo.Legacy.User, :tags, users: [:signature], posts: [:internal_notes]]
 end
 
 defmodule Demo.Both do
   use ImmQL, otp_app: :imm_ql, repo: Demo.Repo, auth: false
   whitelist [Demo.Accounts.User, :posts, :comments]
   whitelist [{Demo.Accounts.User, [:hashed_password, :nickname]}]
-  blacklist [:comments, posts: [:internal_notes], users: [:secret_token]]
+  blacklist [:comments, posts: [:internal_notes], users: [:signature]]
 end
 
 defmodule Demo.Writes do
@@ -68,6 +68,16 @@ defmodule Demo.Snake do
     adapter: Absinthe.Adapter.Passthrough
 
   whitelist [Demo.Accounts.User]
+end
+
+defmodule Demo.Tickets do
+  use ImmQL, otp_app: :imm_ql, repo: Demo.Repo, auth: Demo.Auth, operations: :all
+  whitelist [:tickets]
+end
+
+defmodule Demo.TicketTokens do
+  use ImmQL, otp_app: :imm_ql, repo: Demo.Repo, auth: false, operations: :all
+  whitelist tickets: [:id, :token]
 end
 
 defmodule Demo.Scoped do

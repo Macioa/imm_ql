@@ -41,8 +41,8 @@ defmodule ImmQL.MutationTest do
 
   test "Json literals, enums, embeds and binaries go in" do
     query = """
-    mutation { createUser(input: {email: "new", role: ADMIN, address1: "M", secretToken: "/wA=",
-      address: {city: "Oslo"}}) { id role address secretToken } }
+    mutation { createUser(input: {email: "new", role: ADMIN, address1: "M", signature: "/wA=",
+      address: {city: "Oslo"}}) { id role address signature } }
     """
 
     assert %{
@@ -51,8 +51,8 @@ defmodule ImmQL.MutationTest do
            } =
              data(Demo.Writes, query)
 
-    assert user["secretToken"] == "/wA="
-    assert %{role: :admin, address_1: "M", secret_token: <<255, 0>>} = Repo.get!(User, id)
+    assert user["signature"] == "/wA="
+    assert %{role: :admin, address_1: "M", signature: <<255, 0>>} = Repo.get!(User, id)
 
     result = Demo.Writes.run("mutation { createUser(input: {email: \"n\", address: {}}) { id } }")
 
@@ -88,5 +88,33 @@ defmodule ImmQL.MutationTest do
       "mutation { createPost(input: {title: \"x\", authorId: \"#{Ecto.UUID.generate()}\"}) { id } }"
 
     assert messages(Demo.Writes.run(query)) == ["breaks a constraint of the database"]
+  end
+
+  test "a changeset of three arguments gets the actor" do
+    create = "mutation { createTicket(input: {title: \"a\"}) { id title accountId } }"
+
+    assert %{"createTicket" => %{"id" => id, "title" => "a", "accountId" => 7}} =
+             data(Demo.Tickets, create, %{}, "account 7")
+
+    update = "mutation { updateTicket(id: #{id}, input: {title: \"b\"}) { title accountId } }"
+
+    assert data(Demo.Tickets, update, %{}, "account 7") ==
+             %{"updateTicket" => %{"title" => "b", "accountId" => 7}}
+
+    assert messages(Demo.Tickets.run(update, "account 8")) == ["not found"]
+
+    blank = "mutation { createTicket(input: {title: \"\"}) { id } }"
+    assert messages(Demo.Tickets.run(blank, "account 7")) == ["title can't be blank"]
+
+    # a hidden token can't be written either
+    token = "mutation { createTicket(input: {title: \"a\", token: \"x\"}) { id } }"
+    assert %{errors: [_ | _]} = Demo.Tickets.run(token, "account 7")
+  end
+
+  test "without auth there is no actor to give, so no create or update" do
+    for mutation <- ["createTicket(input: {token: \"x\"})", "updateTicket(id: 1, input: {})"] do
+      assert ["Cannot query field" <> _ | _] =
+               messages(Demo.TicketTokens.run("mutation { #{mutation} { id } }"))
+    end
   end
 end

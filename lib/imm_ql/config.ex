@@ -9,7 +9,7 @@ defmodule ImmQL.Config do
     * `:operations` - `[:get, :list]` by default. `:all`, or any of `:get`, `:list`, `:create`,
       `:update` and `:delete`. Tables can differ: `[:get, :list, posts: :all]`
     * `:changesets` - the changeset function for writes, `:changeset` by default:
-      `[users: :registration_changeset]`
+      `[users: :registration_changeset]`. One with three arguments gets the actor as the third
     * `:types` - the GraphQL type of a custom Ecto type: `%{MyApp.Encrypted => :string}`
     * `:limit` - rows a list returns when the client gives no limit. 50 by default
     * `:max_limit` - the most rows a client can ask for. 500 by default

@@ -29,7 +29,7 @@ end
 
 ## authenticate/1
 
-Gets whatever the server passed to `run/2`: a conn, a header map, a token. The actor you return can be anything. ImmQL only hands it back to the other two functions.
+Gets whatever the server passed to `run/2`: a conn, a header map, a token. The actor you return can be anything. ImmQL only hands it back to the other two functions, and to [changesets with three arguments](QUERIES.md#writing).
 
 An error stops the request. The plug answers it with a 401.
 

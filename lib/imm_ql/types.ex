@@ -7,6 +7,7 @@ defmodule ImmQL.Types do
   use Absinthe.Schema.Notation
 
   alias Absinthe.Blueprint.Input
+  alias ImmQL.Lists
 
   @scalars %{
     id: :id,
@@ -98,11 +99,11 @@ defmodule ImmQL.Types do
   def parse_json(%{value: value}), do: value
 
   @doc false
-  # Embeds lose their redacted fields here, since the lists can't name fields inside an embed
+  # Embeds lose their secrets here, since the lists can't name fields inside an embed
   def plain(%module{} = struct) do
     cond do
       function_exported?(module, :__schema__, 1) ->
-        kept = module.__schema__(:fields) -- module.__schema__(:redact_fields)
+        kept = module.__schema__(:fields) -- Lists.secrets(module)
         struct |> Map.take(kept) |> plain()
 
       String.Chars.impl_for(struct) ->
