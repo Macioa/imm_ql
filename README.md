@@ -6,7 +6,7 @@ ImmQL reads your Ecto schemas and generates the GraphQL queries. You list the ta
 
 ```elixir
 def deps do
-  [{:imm_ql, path: "../imm_ql"}]
+  [{:imm_ql, github: "Macioa/imm_ql", tag: "v1.0.0"}]
 end
 ```
 

@@ -4,7 +4,7 @@ defmodule ImmQL.MixProject do
   def project do
     [
       app: :imm_ql,
-      version: "0.1.0",
+      version: "1.0.0",
       elixir: "~> 1.18",
       elixirc_paths: elixirc_paths(Mix.env()),
       description:
@@ -41,7 +41,7 @@ defmodule ImmQL.MixProject do
   defp package do
     [
       licenses: ["Apache-2.0"],
-      links: %{},
+      links: %{"GitHub" => "https://github.com/Macioa/imm_ql"},
       files: ~w(lib docs .formatter.exs mix.exs README.md LICENSE)
     ]
   end
