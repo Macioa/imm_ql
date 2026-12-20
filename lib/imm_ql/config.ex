@@ -4,12 +4,15 @@ defmodule ImmQL.Config do
 
     * `:otp_app` - required. The app, or list of apps, whose Ecto schemas can be exposed
     * `:repo` - required. The Ecto repo
-    * `:repos` - tables kept in another repo: `[notes: MyApp.DocsRepo]`
+    * `:repos` - apps or tables kept in another repo: `[my_app_auth: MyApp.AuthRepo, notes:
+      MyApp.DocsRepo]`. A table goes before its app
     * `:auth` - required. A module with the `ImmQL.Auth` callbacks, or `false` for no auth
     * `:operations` - `[:get, :list]` by default. `:all`, or any of `:get`, `:list`, `:create`,
       `:update` and `:delete`. Tables can differ: `[:get, :list, posts: :all]`
     * `:changesets` - the changeset function for writes, `:changeset` by default:
       `[users: :registration_changeset]`. One with three arguments gets the actor as the third
+    * `:after_write` - a function that is told of each saved write: `&MyApp.Events.handle/3`. It
+      gets the action (`:create`, `:update` or `:delete`), the record and the actor
     * `:types` - the GraphQL type of a custom Ecto type: `%{MyApp.Encrypted => :string}`
     * `:limit` - rows a list returns when the client gives no limit. 50 by default
     * `:max_limit` - the most rows a client can ask for. 500 by default
@@ -27,6 +30,7 @@ defmodule ImmQL.Config do
             auth: nil,
             operations: [:get, :list],
             changesets: [],
+            after_write: nil,
             types: %{},
             limit: 50,
             max_limit: 500,
@@ -42,6 +46,7 @@ defmodule ImmQL.Config do
     end
 
     config = struct!(__MODULE__, opts)
+    check_after_write!(config.after_write)
 
     %{
       config
@@ -49,6 +54,17 @@ defmodule ImmQL.Config do
         whitelist: if(whitelist != [], do: Lists.parse!(whitelist)),
         blacklist: Lists.parse!(blacklist)
     }
+  end
+
+  # Kept in a module attribute, which can't hold an anonymous function
+  defp check_after_write!(nil), do: :ok
+
+  defp check_after_write!(fun) do
+    if not (is_function(fun, 3) and Function.info(fun, :type) == {:type, :external}) do
+      raise ArgumentError,
+            "ImmQL's :after_write is a named function with three arguments, like " <>
+              "&MyApp.Events.handle/3. Got: #{inspect(fun)}"
+    end
   end
 
   # {the default operations, those of single tables}

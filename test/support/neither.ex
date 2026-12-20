@@ -22,3 +22,11 @@ end
 defmodule Demo.Neither do
   use ImmQL, otp_app: :neither, repo: Demo.Repo, auth: false
 end
+
+defmodule Demo.AppRepos do
+  use ImmQL,
+    otp_app: :neither,
+    repo: Demo.Repo,
+    repos: [neither: Demo.DocsRepo, secrets: Demo.Repo],
+    auth: false
+end

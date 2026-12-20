@@ -17,7 +17,7 @@ The plug takes JSON posts, whether or not `Plug.Parsers` has read the body. The 
 
 | Status | When |
 |---|---|
-| 200 | The query ran. GraphQL errors are in the body |
+| 200 | The query ran. [Errors](ERRORS.md) are in the body |
 | 400 | The body isn't a JSON object, or has no query |
 | 401 | `authenticate/1` returned an error |
 | 405, 415 | Not a POST, or not JSON |
@@ -46,7 +46,7 @@ Put the module in an app of its own that depends on the app with your Ecto schem
 
 ```elixir
 # apps/my_graphql/mix.exs
-deps: [{:my_app, in_umbrella: true}, {:imm_ql, github: "Macioa/imm_ql", tag: "v1.0.0"}, {:bandit, "~> 1.5"}]
+deps: [{:my_app, in_umbrella: true}, {:imm_ql, github: "Macioa/imm_ql", tag: "v1.0.1"}, {:bandit, "~> 1.5"}]
 ```
 
 ```elixir
@@ -63,7 +63,7 @@ children = [
 releases: [my_graphql: [applications: [my_graphql: :permanent]]]
 ```
 
-Schemas in several apps are `otp_app: [:my_app, :my_app_auth]`. Tables in several repos are `repos: [notes: MyApp.DocsRepo]`.
+Schemas in several apps are `otp_app: [:my_app, :my_app_auth]`. For several repos, see [Databases](DATABASES.md).
 
 ## While developing
 

@@ -2,11 +2,17 @@ defmodule ImmQL.Resolver do
   @moduledoc """
   The one resolver behind every query, mutation and association. It asks the auth module first,
   then reads or writes through the table's repo.
+
+  An exception only fails the field it came from. One with a `plug_status` from 400 to 499 is
+  meant for clients, so they get its message. Any other is logged in full, and the client is only
+  told that something went wrong.
   """
 
   @behaviour Absinthe.Middleware
 
   import Absinthe.Resolution.Helpers, only: [on_load: 2]
+
+  require Logger
 
   alias ImmQL.{Auth, Query}
 
@@ -31,9 +37,48 @@ defmodule ImmQL.Resolver do
 
   def call(resolution, {operation, table}) do
     Absinthe.Resolution.call(resolution, fn _parent, args, %{context: %{immql: immql}} ->
-      run(operation, immql.tables[table], args, immql)
+      guarded(fn ->
+        operation |> run(immql.tables[table], args, immql) |> tell(operation, immql)
+      end)
     end)
   end
+
+  defp guarded(fun) do
+    fun.()
+  rescue
+    exception ->
+      if for_client?(exception) do
+        {:error, Exception.message(exception)}
+      else
+        log(:error, exception, __STACKTRACE__)
+        {:error, "something went wrong"}
+      end
+  end
+
+  # Only the field counts. Plug.Exception also gives a status to Ecto's own errors, and those
+  # have the whole query in their message.
+  defp for_client?(%{plug_status: status}), do: Plug.Conn.Status.code(status) in 400..499
+  defp for_client?(_exception), do: false
+
+  defp log(kind, reason, stacktrace) do
+    Logger.error(fn -> "ImmQL: " <> Exception.format(kind, reason, stacktrace) end,
+      crash_reason: {reason, stacktrace}
+    )
+  end
+
+  # The row is saved by now, so a failing :after_write can't fail the write
+  defp tell({:ok, record} = result, action, %{config: %{after_write: fun}, actor: actor})
+       when action in [:create, :update, :delete] and not is_nil(fun) do
+    try do
+      fun.(action, record, actor)
+    catch
+      kind, reason -> log(kind, reason, __STACKTRACE__)
+    end
+
+    result
+  end
+
+  defp tell(result, _action, _immql), do: result
 
   defp run(:list, table, args, immql) do
     with :ok <- authorize(immql, :list, table, args),
@@ -151,18 +196,24 @@ defmodule ImmQL.Resolver do
     assoc = Enum.find(table.assocs, &(&1.name == name))
     target = immql.tables[assoc.table]
 
-    case authorize(immql, if(assoc.many?, do: :list, else: :get), target, %{}) do
-      :ok ->
-        query = Ecto.Queryable.to_query(scope(immql, target))
-        rows = table.repo.preload(parents, [{name, query}], force: true)
+    result =
+      guarded(fn ->
+        with :ok <- authorize(immql, if(assoc.many?, do: :list, else: :get), target, %{}) do
+          query = Ecto.Queryable.to_query(scope(immql, target))
+          {:ok, table.repo.preload(parents, [{name, query}], force: true)}
+        end
+      end)
+
+    case result do
+      {:ok, rows} ->
         parents |> Enum.zip_with(rows, &{&1, {:ok, Map.fetch!(&2, name)}}) |> Map.new()
 
-      {:error, reason} ->
-        Map.new(parents, &{&1, {:error, {:denied, reason}}})
+      {:error, message} ->
+        Map.new(parents, &{&1, {:error, {:shown, message}}})
     end
   end
 
-  defp loaded({:error, {:denied, reason}}), do: {:error, reason}
+  defp loaded({:error, {:shown, message}}), do: {:error, message}
   defp loaded({:ok, value}), do: {:ok, value}
 
   defp loaded({:error, reason}),

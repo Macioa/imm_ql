@@ -4,7 +4,7 @@ defmodule ImmQL.MixProject do
   def project do
     [
       app: :imm_ql,
-      version: "1.0.0",
+      version: "1.0.1",
       elixir: "~> 1.18",
       elixirc_paths: elixirc_paths(Mix.env()),
       description:
@@ -46,5 +46,6 @@ defmodule ImmQL.MixProject do
     ]
   end
 
-  defp docs, do: [main: "readme", extras: ["README.md" | Path.wildcard("docs/*.md")]]
+  defp docs, do: [main: "readme", extras: ["README.md", "docs/GETTING_STARTED.md" | pages()]]
+  defp pages, do: Path.wildcard("docs/*.md") -- ["docs/GETTING_STARTED.md"]
 end

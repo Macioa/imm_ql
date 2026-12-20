@@ -54,13 +54,25 @@ defmodule ImmQL.Catalog do
     usable_operations(%{
       name: table_name(schema),
       schema: schema,
-      repo: by_name(config.repos, schema, config.repo),
+      repo: repo(schema, config),
       fields: fields,
       assocs: assocs(schema, config),
       key: if(key -- Enum.map(fields, & &1.name) == [], do: key, else: []),
       changeset: changeset(schema, by_name(config.changesets, schema, :changeset), config.auth),
       operations: by_name(operations, schema, default)
     })
+  end
+
+  # Ecto schemas don't know their repo. The table's own entry goes first, then its app's.
+  defp repo(schema, config) do
+    apps = List.wrap(config.otp_app)
+
+    app_repo =
+      Enum.find_value(config.repos, config.repo, fn {name, repo} ->
+        name in apps and schema in modules(name) and repo
+      end)
+
+    by_name(config.repos, schema, app_repo)
   end
 
   defp by_name(options, schema, default) do
@@ -171,7 +183,8 @@ defmodule ImmQL.Catalog do
       end
     end
 
-    for {name, _} <- operations ++ config.repos ++ config.changesets, do: matching!(name, schemas)
+    table_repos = Keyword.drop(config.repos, List.wrap(config.otp_app))
+    for {name, _} <- operations ++ table_repos ++ config.changesets, do: matching!(name, schemas)
   end
 
   defp matching!(name, schemas) do
