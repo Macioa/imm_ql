@@ -18,6 +18,7 @@ SQLite, Postgres and Bandit are only used by the tests.
 | `ImmQL` | The `use`, `whitelist` and `blacklist` macros, and `run/2` |
 | `ImmQL.Config` | Checks the options |
 | `ImmQL.Lists` | The whitelist and blacklist rules |
+| `ImmQL.Apis` | Finds the schemas of the `:apis` option in the source |
 | `ImmQL.Catalog` | Finds the Ecto schemas and applies the lists |
 | `ImmQL.Types` | Ecto types to GraphQL types |
 | `ImmQL.Schema` | Writes the Absinthe schema |

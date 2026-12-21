@@ -46,7 +46,7 @@ Put the module in an app of its own that depends on the app with your Ecto schem
 
 ```elixir
 # apps/my_graphql/mix.exs
-deps: [{:my_app, in_umbrella: true}, {:imm_ql, github: "Macioa/imm_ql", tag: "v1.0.1"}, {:bandit, "~> 1.5"}]
+deps: [{:my_app, in_umbrella: true}, {:imm_ql, github: "Macioa/imm_ql", tag: "v1.1.0"}, {:bandit, "~> 1.5"}]
 ```
 
 ```elixir

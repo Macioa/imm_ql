@@ -12,6 +12,8 @@ whitelist [:posts, :users]
 blacklist posts: [:internal_notes]
 ```
 
+With [`:apis`](APIS.md), this applies to the schemas your APIs use, and a blank list counts as not provided.
+
 ## Format
 
 ```elixir

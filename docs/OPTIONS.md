@@ -10,6 +10,7 @@ use ImmQL,
 | Option | Default | |
 |---|---|---|
 | `:otp_app` | required | The app, or list of apps, with your Ecto schemas |
+| `:apis` | `[]` | [Only the schemas these APIs use](APIS.md): `[:my_app_web]` |
 | `:repo` | required | The Ecto repo |
 | `:auth` | required | Your `ImmQL.Auth` module, or `false` |
 | `:repos` | `[]` | [Apps or tables in another repo](DATABASES.md): `[my_app_auth: MyApp.AuthRepo, notes: MyApp.DocsRepo]` |

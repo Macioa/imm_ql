@@ -4,7 +4,7 @@
 
 ```elixir
 def deps do
-  [{:imm_ql, github: "Macioa/imm_ql", tag: "v1.0.1"}]
+  [{:imm_ql, github: "Macioa/imm_ql", tag: "v1.1.0"}]
 end
 ```
 

@@ -4,7 +4,7 @@ defmodule ImmQL.MixProject do
   def project do
     [
       app: :imm_ql,
-      version: "1.0.1",
+      version: "1.1.0",
       elixir: "~> 1.18",
       elixirc_paths: elixirc_paths(Mix.env()),
       description:

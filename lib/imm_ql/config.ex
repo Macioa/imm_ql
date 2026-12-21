@@ -3,6 +3,8 @@ defmodule ImmQL.Config do
   The options of `use ImmQL`.
 
     * `:otp_app` - required. The app, or list of apps, whose Ecto schemas can be exposed
+    * `:apis` - the umbrella apps of your APIs: `[:my_app_web]`. Only the schemas their
+      controllers use can be exposed, see `ImmQL.Apis`. A blank whitelist then counts as none
     * `:repo` - required. The Ecto repo
     * `:repos` - apps or tables kept in another repo: `[my_app_auth: MyApp.AuthRepo, notes:
       MyApp.DocsRepo]`. A table goes before its app
@@ -24,7 +26,10 @@ defmodule ImmQL.Config do
 
   @operations [:get, :list, :create, :update, :delete]
 
+  # :schemas isn't an option. ImmQL.Apis fills it in.
   defstruct otp_app: nil,
+            apis: [],
+            schemas: nil,
             repo: nil,
             repos: [],
             auth: nil,
@@ -46,15 +51,22 @@ defmodule ImmQL.Config do
     end
 
     config = struct!(__MODULE__, opts)
+    apis = List.wrap(config.apis)
     check_after_write!(config.after_write)
 
     %{
       config
-      | operations: operations(config.operations),
-        whitelist: if(whitelist != [], do: Lists.parse!(whitelist)),
+      | apis: apis,
+        schemas: nil,
+        operations: operations(config.operations),
+        whitelist: if(whitelist != [], do: whitelist |> Lists.parse!() |> given(apis)),
         blacklist: Lists.parse!(blacklist)
     }
   end
+
+  # `whitelist []` hides everything. With :apis both lists start out blank, which hides nothing.
+  defp given([], [_ | _]), do: nil
+  defp given(whitelist, _apis), do: whitelist
 
   # Kept in a module attribute, which can't hold an anonymous function
   defp check_after_write!(nil), do: :ok

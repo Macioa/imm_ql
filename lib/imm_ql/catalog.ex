@@ -9,7 +9,7 @@ defmodule ImmQL.Catalog do
 
   @doc "The exposed tables, sorted by name."
   def tables(config) do
-    schemas = schemas(config.otp_app)
+    schemas = schemas(config)
     check_names!(config, schemas)
 
     visible = Enum.filter(schemas, &Lists.table?(config.whitelist, config.blacklist, names(&1)))
@@ -27,9 +27,21 @@ defmodule ImmQL.Catalog do
   def names(schema) when is_atom(schema), do: [table_name(schema), schema]
   def names(%{fields: fields, assocs: assocs}), do: Enum.map(fields ++ assocs, & &1.name)
 
-  defp schemas(apps) do
-    for app <- List.wrap(apps), module <- modules(app), schema?(module), do: module
+  defp schemas(%{schemas: nil} = config) do
+    for app <- apps(config), module <- modules(app), schema?(module), do: module
   end
+
+  defp schemas(%{schemas: schemas, apis: apis}) do
+    for module <- schemas, not schema?(module) do
+      raise ArgumentError,
+            "#{inspect(apis)} use the schema #{inspect(module)}, which can't be loaded. " <>
+              "Add the app it is in to the deps of your GraphQL app"
+    end
+
+    schemas
+  end
+
+  defp apps(config), do: Enum.uniq(List.wrap(config.otp_app) ++ config.apis)
 
   defp modules(app) do
     Application.load(app)
@@ -65,7 +77,7 @@ defmodule ImmQL.Catalog do
 
   # Ecto schemas don't know their repo. The table's own entry goes first, then its app's.
   defp repo(schema, config) do
-    apps = List.wrap(config.otp_app)
+    apps = apps(config)
 
     app_repo =
       Enum.find_value(config.repos, config.repo, fn {name, repo} ->
@@ -183,7 +195,7 @@ defmodule ImmQL.Catalog do
       end
     end
 
-    table_repos = Keyword.drop(config.repos, List.wrap(config.otp_app))
+    table_repos = Keyword.drop(config.repos, apps(config))
     for {name, _} <- operations ++ table_repos ++ config.changesets, do: matching!(name, schemas)
   end
 
